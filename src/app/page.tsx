@@ -12,9 +12,22 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+const USE_CASES = [
+  { href: '/invoice-generator/australia', label: 'Australia (GST)', icon: '🇦🇺' },
+  { href: '/invoice-generator/freelancers', label: 'Freelancers', icon: '💼' },
+  { href: '/invoice-generator/small-business', label: 'Small Business', icon: '🏪' },
+  { href: '/invoice-generator/contractors', label: 'Contractors', icon: '🔧' },
+  { href: '/invoice-generator/uk', label: 'United Kingdom (VAT)', icon: '🇬🇧' },
+  { href: '/invoice-generator/us', label: 'United States', icon: '🇺🇸' },
+  { href: '/invoice-generator/canada', label: 'Canada', icon: '🇨🇦' },
+  { href: '/invoice-generator/india', label: 'India (GST)', icon: '🇮🇳' },
+  { href: '/receipt-generator', label: 'Receipt Generator', icon: '🧾' },
+  { href: '/estimate-generator', label: 'Quote & Estimates', icon: '📋' },
+];
+
 export const metadata: Metadata = {
   alternates: {
-    canonical: "https://invokit.com",
+    canonical: "https://invokit.net",
   },
 };
 
@@ -123,8 +136,30 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Browse by Use Case */}
+      <section className="py-16 bg-[var(--muted)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl font-bold text-[var(--foreground)]">Invoice tools built for your situation</h2>
+            <p className="mt-2 text-[var(--muted-foreground)]">Find the right tool for your country, industry, or business type.</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3">
+            {USE_CASES.map((uc) => (
+              <a
+                key={uc.href}
+                href={uc.href}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--border)] bg-white text-sm text-[var(--muted-foreground)] hover:border-[var(--brand)] hover:text-[var(--brand)] transition-colors font-medium"
+              >
+                <span>{uc.icon}</span>
+                {uc.label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Features */}
-      <section className="py-20 bg-[var(--muted)]">
+      <section className="py-20 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-bold text-center text-[var(--foreground)] mb-12">
             Why businesses choose InvoKit
