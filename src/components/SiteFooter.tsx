@@ -28,6 +28,16 @@ const COLUMNS = [
     ],
   },
   {
+    title: "Resources",
+    links: [
+      { href: "/invoice-templates/", label: "Invoice Templates" },
+      { href: "/guides/", label: "Invoicing Guides" },
+      { href: "/guides/how-to-create-an-invoice/", label: "How to Create an Invoice" },
+      { href: "/guides/invoice-payment-terms/", label: "Payment Terms Explained" },
+      { href: "/guides/australian-tax-invoice-requirements/", label: "AU Tax Invoice Rules" },
+    ],
+  },
+  {
     title: "By Business",
     links: [
       { href: "/invoice-generator/freelancers/", label: "Freelancers" },
@@ -41,7 +51,7 @@ export default function SiteFooter() {
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--muted)] py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <h2 className="font-semibold text-sm text-[var(--foreground)] mb-3">{col.title}</h2>

@@ -9,7 +9,7 @@ export const metadata = pageMetadata({
   title: "Free GST Calculator — Add or Remove GST Instantly | InvoKit",
   absoluteTitle: true,
   description:
-    "Free GST calculator: add or remove GST from any amount instantly. Australia (10%), New Zealand (15%), Singapore (9%) and India (5%, 18%, 40%) presets, or enter any rate.",
+    "Free GST calculator: add or remove GST from any amount instantly. Presets for Australia (10%), New Zealand (15%), Singapore (9%) and India (5%, 18%, 40%).",
   path: "/tools/gst-calculator/",
   keywords: [
     "GST calculator",

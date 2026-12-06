@@ -2,6 +2,7 @@ import Link from "next/link";
 
 export const metadata = {
   title: "Page not found",
+  description: "The page you were looking for doesn't exist. Create a free invoice or browse InvoKit's tools and guides.",
   robots: { index: false, follow: true },
 };
 

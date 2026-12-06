@@ -4,6 +4,7 @@ import {
   addDays,
   blankItem,
   clamp,
+  isHexColor,
   termsToDays,
   toISODateLocal,
   CURRENCIES,
@@ -23,10 +24,11 @@ export interface DocConfig {
   totalLabel: string;
   /** null hides payment terms (receipts show payment method instead). */
   termsLabel: string | null;
+  /** Site UI colour for this generator (buttons). */
   accent: string;
-  accentSoft: string;
+  /** Default colour printed on the document; the user can change it. */
+  defaultDocAccent: string;
   filePrefix: string;
-  creditTagline: string;
   downloadLabel: string;
   storageKey: string;
 }
@@ -42,9 +44,8 @@ export const DOC_CONFIG: Record<DocType, DocConfig> = {
     totalLabel: "Total due",
     termsLabel: "Payment terms",
     accent: "#2563eb",
-    accentSoft: "#f3f4f6",
+    defaultDocAccent: "#1e3a8a",
     filePrefix: "invoice",
-    creditTagline: "Free Invoice Generator",
     downloadLabel: "Download PDF",
     storageKey: "invokit:v1:invoice",
   },
@@ -58,9 +59,8 @@ export const DOC_CONFIG: Record<DocType, DocConfig> = {
     totalLabel: "Estimate total",
     termsLabel: "Payment terms",
     accent: "#d97706",
-    accentSoft: "#fffbeb",
+    defaultDocAccent: "#b45309",
     filePrefix: "estimate",
-    creditTagline: "Free Estimate Generator",
     downloadLabel: "Download Estimate PDF",
     storageKey: "invokit:v1:estimate",
   },
@@ -74,9 +74,8 @@ export const DOC_CONFIG: Record<DocType, DocConfig> = {
     totalLabel: "Amount paid",
     termsLabel: null,
     accent: "#16a34a",
-    accentSoft: "#f0fdf4",
+    defaultDocAccent: "#047857",
     filePrefix: "receipt",
-    creditTagline: "Free Receipt Generator",
     downloadLabel: "Download Receipt PDF",
     storageKey: "invokit:v1:receipt",
   },
@@ -85,6 +84,7 @@ export const DOC_CONFIG: Record<DocType, DocConfig> = {
 // ---------- region presets (from landing pages: /invoice-generator/?region=au) ----------
 
 interface RegionPreset {
+  splitGst?: boolean;
   currency: string;
   taxType: TaxType;
   taxRate: number;
@@ -99,7 +99,7 @@ export const REGION_PRESETS: Record<string, RegionPreset> = {
   uk: { currency: "GBP", taxType: "vat", taxRate: 20, taxIdLabel: "VAT No." },
   us: { currency: "USD", taxType: "sales_tax", taxRate: 0, taxIdLabel: "EIN" },
   ca: { currency: "CAD", taxType: "gst", taxRate: 5, taxIdLabel: "GST/HST No." },
-  in: { currency: "INR", taxType: "gst", taxRate: 18, taxIdLabel: "GSTIN", invoiceTitle: "Tax Invoice" },
+  in: { currency: "INR", taxType: "gst", taxRate: 18, taxIdLabel: "GSTIN", invoiceTitle: "Tax Invoice", splitGst: true },
 };
 
 export function applyRegionPreset(data: InvoiceData, region: string, docType: DocType): InvoiceData {
@@ -111,6 +111,7 @@ export function applyRegionPreset(data: InvoiceData, region: string, docType: Do
     taxType: preset.taxType,
     taxRate: preset.taxRate,
     taxIdLabel: preset.taxIdLabel,
+    splitGst: preset.splitGst ?? false,
     documentTitle:
       docType === "invoice" && preset.invoiceTitle ? preset.invoiceTitle : data.documentTitle,
   };
@@ -126,6 +127,7 @@ export function createDefaultInvoice(docType: DocType): InvoiceData {
     invoiceNumber: `${cfg.numberPrefix}0001`,
     invoiceDate: today,
     dueDate: docType === "receipt" ? today : addDays(today, 30),
+    supplyDate: "",
     businessName: "",
     businessEmail: "",
     businessPhone: "",
@@ -140,12 +142,14 @@ export function createDefaultInvoice(docType: DocType): InvoiceData {
     taxType: "none",
     taxRate: 0,
     taxInclusive: false,
+    splitGst: false,
     discount: 0,
     notes: "",
+    paymentDetails: "",
     paymentTerms: "Net 30",
     paymentMethod: "Bank transfer",
     currency: "USD",
-    showCredit: true,
+    accentColor: cfg.defaultDocAccent,
   };
 }
 
@@ -161,6 +165,7 @@ export function sanitizeInvoice(raw: unknown, docType: DocType): InvoiceData | n
     "invoiceNumber",
     "invoiceDate",
     "dueDate",
+    "supplyDate",
     "businessName",
     "businessEmail",
     "businessPhone",
@@ -171,6 +176,7 @@ export function sanitizeInvoice(raw: unknown, docType: DocType): InvoiceData | n
     "clientEmail",
     "clientAddress",
     "notes",
+    "paymentDetails",
     "paymentTerms",
     "paymentMethod",
   ] as const;
@@ -186,7 +192,8 @@ export function sanitizeInvoice(raw: unknown, docType: DocType): InvoiceData | n
   if (typeof r.taxRate === "number") out.taxRate = clamp(r.taxRate, 0, 100);
   if (typeof r.discount === "number") out.discount = clamp(r.discount, 0, 100);
   if (typeof r.taxInclusive === "boolean") out.taxInclusive = r.taxInclusive;
-  if (typeof r.showCredit === "boolean") out.showCredit = r.showCredit;
+  if (typeof r.splitGst === "boolean") out.splitGst = r.splitGst;
+  if (isHexColor(r.accentColor)) out.accentColor = r.accentColor;
   if (typeof r.businessLogo === "string" && r.businessLogo.startsWith("data:image/")) {
     out.businessLogo = r.businessLogo;
   }
@@ -240,6 +247,10 @@ export function estimateToInvoice(estimate: InvoiceData): InvoiceData {
   const title = /estimate|quote/i.test(estimate.documentTitle) ? "Invoice" : estimate.documentTitle;
   return {
     ...estimate,
+    accentColor:
+      estimate.accentColor === DOC_CONFIG.estimate.defaultDocAccent
+        ? DOC_CONFIG.invoice.defaultDocAccent
+        : estimate.accentColor,
     documentTitle: title || "Invoice",
     invoiceNumber: number,
     invoiceDate: today,

@@ -29,6 +29,7 @@ import {
   loadDraft,
   saveDraft,
 } from "@/lib/documents";
+import { applyTemplatePreset } from "@/lib/templates";
 
 interface InvoiceContextType {
   docType: DocType;
@@ -76,22 +77,31 @@ export function InvoiceProvider({
   );
 }
 
-function initialState(docType: DocType, region: string | null): InvoiceData {
-  const base = loadDraft(docType) ?? createDefaultInvoice(docType);
-  return region ? applyRegionPreset(base, region.toLowerCase(), docType) : base;
+function initialState(docType: DocType, region: string | null, template: string | null): InvoiceData {
+  let data = loadDraft(docType) ?? createDefaultInvoice(docType);
+  if (region) data = applyRegionPreset(data, region.toLowerCase(), docType);
+  if (template) {
+    data = applyTemplatePreset(data, template.toLowerCase());
+    const days = termsToDays(data.paymentTerms);
+    if (docType === "invoice" && days !== null && data.invoiceDate) data.dueDate = addDays(data.invoiceDate, days);
+  }
+  return data;
 }
 
 function InvoiceStateProvider({ docType, children }: { docType: DocType; children: ReactNode }) {
   // Read from the router, not window.location: during client-side navigation the
   // address bar only updates after this first render.
-  const region = useSearchParams().get("region");
-  const [invoice, setInvoice] = useState<InvoiceData>(() => initialState(docType, region));
+  const params = useSearchParams();
+  const region = params.get("region");
+  const template = params.get("template");
+  const [invoice, setInvoice] = useState<InvoiceData>(() => initialState(docType, region, template));
 
-  // The ?region= preset is applied once; drop it so a refresh doesn't undo the user's edits.
+  // ?region= / ?template= presets apply once; drop them so a refresh doesn't undo the user's edits.
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.has("region")) {
+    if (url.searchParams.has("region") || url.searchParams.has("template")) {
       url.searchParams.delete("region");
+      url.searchParams.delete("template");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     }
   }, []);

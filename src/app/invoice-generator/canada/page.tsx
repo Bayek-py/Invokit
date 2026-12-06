@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import LandingExtras from "@/components/LandingExtras";
 import { pageMetadata } from "@/lib/site";
 import { FileText } from "lucide-react";
 
@@ -27,6 +28,14 @@ export default function CanadaPage() {
           <p className="mt-4 text-sm text-[var(--muted-foreground)]">No credit card. No signup. 100% free.</p>
         </div>
       </section>
+      <LandingExtras
+        heading="What a Canadian invoice must include"
+        intro={"The CRA sets out what your invoices must show so GST/HST-registered customers can claim input tax credits. The details depend on the sale amount."}
+        points={["Every invoice: your business or trading name, the invoice date and the total amount payable.", "Sales of $100 or more: your GST/HST registration number and the total GST/HST charged (or a statement that it's included, with the rate).", "Sales of $500 or more: the buyer's name, a brief description of the goods or services, and the payment terms.", "If HST applies, show the total HST rate — don't split it into federal and provincial parts.", "Provincial sales tax (PST, RST or QST), where it applies, is a separate tax with its own rules."]}
+        note={"HST is 13% in Ontario, 14% in Nova Scotia and 15% in New Brunswick, Newfoundland and Labrador and Prince Edward Island. Other provinces and territories charge 5% GST."}
+        faqs={[{"q": "Do I charge GST or HST?", "a": "It depends on the place of supply — usually where your customer is. Customers in Ontario are charged 13% HST; customers in Alberta are charged 5% GST."}, {"q": "What does a GST/HST number look like?", "a": "It's your nine-digit Business Number followed by RT and four digits, for example 123456789 RT0001."}, {"q": "Do small businesses need to register for GST/HST?", "a": "You must register once your taxable supplies go over $30,000 in a calendar quarter or over four consecutive quarters. Below that you're a small supplier and registration is optional."}]}
+        links={[{"label": "Canada GST/HST invoice requirements", "href": "/guides/canada-gst-hst-invoice-requirements/"}, {"label": "GST calculator", "href": "/tools/gst-calculator/"}, {"label": "Invoice payment terms explained", "href": "/guides/invoice-payment-terms/"}, {"label": "Invoice templates by industry", "href": "/invoice-templates/"}]}
+      />
     </>
   );
 }

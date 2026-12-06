@@ -4,9 +4,9 @@ import { pageMetadata } from "@/lib/site";
 import { FileText, Calculator, Search, Download, Shield, Zap } from "lucide-react";
 
 export const metadata = pageMetadata({
-  title: "Free Invoice Generator Australia — GST-Ready PDF Invoices",
+  title: "Free Australian Invoice Generator — GST Tax Invoice",
   description:
-    "Create free Australian invoices with GST. ABN-ready tax invoice with 10% GST pre-set, GST calculator and PDF export. Free, no signup.",
+    "Create free Australian tax invoices with GST. ABN-ready, 10% GST pre-set, GST calculator and PDF export. Free, no signup.",
   path: "/invoice-generator/australia/",
   socialTitle: "Free Australian Invoice Generator — GST + ABN | InvoKit",
 });
@@ -78,7 +78,7 @@ export default function AustraliaInvoicePage() {
             <Feature icon={<Calculator size={22} />} title="Automatic GST (10%)" description="Opens with 10% GST pre-set. Works with GST-inclusive or GST-exclusive prices and shows the GST amount separately." />
             <Feature icon={<Search size={22} />} title="ABN Lookup" description="Check your Australian Business Number is valid and confirm it on the official ABR before adding it to your invoice." />
             <Feature icon={<FileText size={22} />} title="Tax Invoice Format" description='Invoices over $82.50 (GST-inclusive) must show specific details. InvoKit titles your invoice "Tax Invoice" and shows your ABN and the GST amount.' />
-            <Feature icon={<Download size={22} />} title="Instant PDF Download" description="Download a professional PDF invoice immediately. Email it to clients or print it. Turn off the InvoKit credit with one click." />
+            <Feature icon={<Download size={22} />} title="Instant PDF Download" description="Download a professional PDF invoice immediately. Email it to clients or print it. No watermark, ever." />
             <Feature icon={<Shield size={22} />} title="Your Data Stays Private" description="All invoice data stays in your browser. We never store your business details or client information." />
             <Feature icon={<Zap size={22} />} title="Multi-Currency (AUD default)" description="Opens in Australian dollars. Switch currency for international clients." />
           </div>
@@ -142,7 +142,7 @@ export default function AustraliaInvoicePage() {
             <FAQ q="Do I need an ABN to issue an invoice in Australia?" a="If you are running a business in Australia and registered for GST, yes — your ABN must appear on every tax invoice. If you are not registered for GST (under $75,000 annual turnover), you still need an ABN but the invoice does not need to say 'Tax Invoice'." />
             <FAQ q="When do I need to charge GST?" a="If your business has a GST turnover of $75,000 or more per year ($150,000 for non-profits), you must register for GST and charge 10% on taxable supplies. Ride-share and taxi drivers must register regardless of turnover." />
             <FAQ q="What is the difference between a tax invoice and a regular invoice?" a="A tax invoice includes your ABN, the words 'Tax Invoice', and a breakdown of GST. It is required for sales over $82.50 (GST-inclusive). Regular invoices are for sales below that threshold or for GST-free goods and services." />
-            <FAQ q="Is InvoKit free to use for Australian businesses?" a="Yes — it's completely free. A small 'Made with InvoKit' credit is added by default, and you can switch it off before downloading." />
+            <FAQ q="Is InvoKit free to use for Australian businesses?" a="Yes — it's completely free, with no watermark or InvoKit branding on your invoices." />
           </div>
         </div>
       </section>

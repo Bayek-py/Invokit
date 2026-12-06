@@ -8,7 +8,7 @@ export const metadata = pageMetadata({
   title: "Free VAT Calculator — Add or Remove VAT & Sales Tax | InvoKit",
   absoluteTitle: true,
   description:
-    "Free VAT calculator: add or remove VAT from any amount. UK (20% and 5%), popular EU rates and US state sales tax presets, or enter any rate for an instant result.",
+    "Free VAT calculator: add or remove VAT from any amount. UK 20% and 5%, popular EU rates and US state sales tax presets — or enter any rate.",
   path: "/tools/vat-calculator/",
   keywords: [
     "VAT calculator",

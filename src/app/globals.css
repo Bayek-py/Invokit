@@ -6,7 +6,7 @@
   --background: #ffffff;
   --foreground: #111827;
   --muted: #f3f4f6;
-  --muted-foreground: #6b7280;
+  --muted-foreground: #4b5563;
   --border: #e5e7eb;
   --brand: #2563eb;
   --brand-light: #eff6ff;
@@ -36,4 +36,15 @@ body {
   input[type="number"] {
     -moz-appearance: textfield;
   }
+}
+
+/* Document typeface — the same Inter files the PDF embeds, so preview = download. */
+@font-face { font-family: "InvoKit Doc"; src: url("/fonts/inter-latin-400-normal.woff2") format("woff2"), url("/fonts/inter-latin-400-normal.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "InvoKit Doc"; src: url("/fonts/inter-latin-500-normal.woff2") format("woff2"), url("/fonts/inter-latin-500-normal.woff") format("woff"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "InvoKit Doc"; src: url("/fonts/inter-latin-600-normal.woff2") format("woff2"), url("/fonts/inter-latin-600-normal.woff") format("woff"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "InvoKit Doc"; src: url("/fonts/inter-latin-700-normal.woff2") format("woff2"), url("/fonts/inter-latin-700-normal.woff") format("woff"); font-weight: 700; font-display: swap; }
+
+.font-doc {
+  font-family: "InvoKit Doc", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
 }

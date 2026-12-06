@@ -6,11 +6,11 @@ import { absoluteUrl, breadcrumbJsonLd, pageMetadata } from "@/lib/site";
 import ABNLookupClient from "./ABNLookupClient";
 
 export const metadata = pageMetadata({
-  title: "Free ABN Lookup & Checker — Validate Australian Business Numbers | InvoKit",
+  title: "ABN Lookup — Free Australian Business Number Checker | InvoKit",
   absoluteTitle: true,
   socialTitle: "Free ABN Lookup — Validate Australian Business Numbers | InvoKit",
   description:
-    "Free ABN checker: instantly validate an Australian Business Number against the official checksum and check its registration, GST status and entity type on the Australian Business Register.",
+    "Free ABN checker: validate an Australian Business Number against the official checksum, then check its ABR registration, GST status and entity type.",
   path: "/tools/abn-lookup/",
   keywords: ["ABN lookup", "ABN checker", "validate ABN", "ABN search", "Australian Business Number", "check ABN"],
 });

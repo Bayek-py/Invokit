@@ -6,7 +6,7 @@ export const metadata = pageMetadata({
   title: "Free Receipt Generator — Create Payment Receipts Online | InvoKit",
   absoluteTitle: true,
   description:
-    "Create professional payment receipts in seconds. Add the payment method, tax and your logo, then download a PDF. Free, no signup — perfect for freelancers and small businesses.",
+    "Create professional payment receipts online free. Add the payment method, tax and your logo, then download a PDF — no signup, no watermark.",
   path: "/receipt-generator/",
   keywords: ["receipt generator", "receipt maker", "free receipt template", "payment receipt", "online receipt maker"],
 });

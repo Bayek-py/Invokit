@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import FAQSection, { type FAQItem } from "@/components/FAQSection";
 import JsonLd from "@/components/JsonLd";
+import { GUIDES } from "@/content/guides";
+import { TEMPLATE_CONTENT } from "@/content/templates";
 import { SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const metadata = {
@@ -35,7 +37,7 @@ const USE_CASES = [
 const FAQS: FAQItem[] = [
   {
     q: "Is InvoKit really free?",
-    a: "Yes. Create and download as many invoices, estimates and receipts as you like. A small 'Made with InvoKit' credit is added by default — you can switch it off with one click.",
+    a: "Yes. Create and download as many invoices, estimates and receipts as you like — with no watermark, no branding and no limits.",
   },
   {
     q: "Do I need to create an account?",
@@ -182,7 +184,7 @@ export default function HomePage() {
             <FeatureCard
               icon={<FileText size={24} />}
               title="Clean, professional layout"
-              description="A clear, modern design with your logo — ready for any industry. Rename it Tax Invoice, Quote or anything you need."
+              description="A polished, designer-quality layout with your logo and colour — no watermark, ever. Rename it Tax Invoice, Quote or anything you need."
             />
             <FeatureCard
               icon={<Download size={24} />}
@@ -228,6 +230,55 @@ export default function HomePage() {
             >
               Start now — it&apos;s free
             </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20 bg-white border-t border-[var(--border)]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2">Free invoice templates by industry</h2>
+            <p className="text-[var(--muted-foreground)] mb-5">
+              Start from a professionally designed invoice already filled in for your trade.
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {TEMPLATE_CONTENT.slice(0, 10).map((t) => (
+                <li key={t.slug}>
+                  <Link
+                    href={`/invoice-templates/${t.slug}/`}
+                    className="inline-block px-3.5 py-2 rounded-full border border-[var(--border)] text-sm text-[var(--muted-foreground)] hover:border-[var(--brand)] hover:text-[var(--brand)] transition-colors"
+                  >
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href="/invoice-templates/"
+                  className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[var(--brand-light)] text-sm font-medium text-[var(--brand)]"
+                >
+                  All templates <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold text-[var(--foreground)] mb-2">Invoicing guides</h2>
+            <p className="text-[var(--muted-foreground)] mb-5">Straight answers to the questions every small business asks.</p>
+            <ul className="space-y-2.5">
+              {GUIDES.slice(0, 5).map((g) => (
+                <li key={g.slug}>
+                  <Link href={`/guides/${g.slug}/`} className="inline-flex items-center gap-2 text-[var(--brand)] hover:underline">
+                    {g.h1} <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href="/guides/" className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] hover:text-[var(--brand)]">
+                  All guides <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
       </section>

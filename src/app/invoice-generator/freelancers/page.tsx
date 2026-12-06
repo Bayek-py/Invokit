@@ -4,9 +4,9 @@ import { pageMetadata } from "@/lib/site";
 import { FileText, Clock, Globe, Shield } from "lucide-react";
 
 export const metadata = pageMetadata({
-  title: "Free Invoice Generator for Freelancers — PDF Invoices in Seconds",
+  title: "Free Invoice Generator for Freelancers",
   description:
-    "Create professional freelancer invoices instantly. Add your hourly rate, project details, and download a PDF. No signup, no subscription. Perfect for developers, designers, and consultants.",
+    "Create professional freelancer invoices instantly — hourly or project rates, your logo, and a PDF download. No signup, no subscription, no watermark.",
   path: "/invoice-generator/freelancers/",
   socialTitle: "Free Freelancer Invoice Generator | InvoKit",
 });

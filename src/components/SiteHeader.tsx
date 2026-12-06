@@ -7,11 +7,13 @@ import { ChevronDown, Menu, X } from "lucide-react";
 
 const MAIN_LINKS = [
   { href: "/invoice-generator/", label: "Invoice Generator" },
-  { href: "/estimate-generator/", label: "Estimates" },
-  { href: "/receipt-generator/", label: "Receipts" },
+  { href: "/invoice-templates/", label: "Templates" },
+  { href: "/guides/", label: "Guides" },
 ];
 
 const TAX_LINKS = [
+  { href: "/estimate-generator/", label: "Estimate Generator" },
+  { href: "/receipt-generator/", label: "Receipt Generator" },
   { href: "/tools/gst-calculator/", label: "GST Calculator" },
   { href: "/tools/vat-calculator/", label: "VAT / Sales Tax" },
   { href: "/tools/abn-lookup/", label: "ABN Lookup" },
@@ -49,7 +51,8 @@ export default function SiteHeader() {
     };
   }, []);
 
-  const isActive = (href: string) => pathname === href || pathname === href.slice(0, -1);
+  const isActive = (href: string) =>
+    pathname === href || pathname === href.slice(0, -1) || (href !== "/invoice-generator/" && pathname.startsWith(href));
   const linkClass = (href: string) =>
     `text-sm transition-colors ${
       isActive(href)
@@ -99,7 +102,7 @@ export default function SiteHeader() {
               // Keyboard (detail 0) toggles; a mouse click while hovering keeps it open.
               onClick={(e) => setToolsOpen((o) => (e.detail === 0 ? !o : true))}
             >
-              Tax Tools
+              Tools
               <ChevronDown size={14} aria-hidden="true" />
             </button>
             <div

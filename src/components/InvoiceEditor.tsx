@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { useInvoice } from "@/context/InvoiceContext";
 import { DOC_CONFIG } from "@/lib/documents";
 import {
+  ACCENT_COLORS,
   CURRENCIES,
   PAYMENT_METHODS,
   PAYMENT_TERMS,
@@ -113,6 +114,14 @@ export default function InvoiceEditor() {
               value={invoice.paymentMethod}
               onChange={(v) => updateField("paymentMethod", v)}
               options={PAYMENT_METHODS.map((m) => ({ value: m, label: m }))}
+            />
+          )}
+          {!isReceipt && (
+            <Input
+              label="Supply date (optional)"
+              type="date"
+              value={invoice.supplyDate}
+              onChange={(v) => updateField("supplyDate", v)}
             />
           )}
           <Select
@@ -357,29 +366,60 @@ export default function InvoiceEditor() {
               Prices already include tax
             </label>
           </div>
+          {invoice.taxType === "gst" && invoice.currency === "INR" && (
+            <label className="flex items-center gap-2 text-sm cursor-pointer sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={invoice.splitGst}
+                onChange={(e) => updateField("splitGst", e.target.checked)}
+                className="w-4 h-4 rounded border-[var(--border)] accent-[var(--brand)]"
+              />
+              Split into CGST + SGST (intra-state supply) — untick for IGST
+            </label>
+          )}
         </div>
       </Section>
 
-      <Section title="Additional info">
+      <Section title={isReceipt ? "Notes" : "Payment & notes"}>
+        {!isReceipt && (
+          <Textarea
+            label="Payment details"
+            value={invoice.paymentDetails}
+            onChange={(v) => updateField("paymentDetails", v)}
+            placeholder={"Bank: Example Bank\nAccount name: Your Company Ltd\nAccount no.: 12345678 · Sort/BSB: 00-00-00"}
+          />
+        )}
         <Textarea
           label="Notes"
           value={invoice.notes}
           onChange={(v) => updateField("notes", v)}
-          placeholder={
-            isReceipt
-              ? "Thank you for your payment!"
-              : "Payment details (e.g. bank account), thank-you note, etc."
-          }
+          placeholder={isReceipt ? "Thank you for your payment!" : "Thank you for your business."}
         />
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={invoice.showCredit}
-            onChange={(e) => updateField("showCredit", e.target.checked)}
-            className="w-4 h-4 rounded border-[var(--border)] accent-[var(--brand)]"
-          />
-          Show a small &ldquo;Made with InvoKit&rdquo; credit
-        </label>
+      </Section>
+
+      <Section title="Design">
+        <fieldset>
+          <legend className="block text-xs font-medium text-[var(--muted-foreground)] mb-2">Accent colour</legend>
+          <div className="flex flex-wrap gap-2.5">
+            {ACCENT_COLORS.map((c) => {
+              const selected = invoice.accentColor.toLowerCase() === c.value;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => updateField("accentColor", c.value)}
+                  aria-pressed={selected}
+                  aria-label={c.name}
+                  title={c.name}
+                  className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                    selected ? "border-[var(--foreground)] ring-2 ring-offset-2 ring-[var(--border)]" : "border-white shadow"
+                  }`}
+                  style={{ backgroundColor: c.value }}
+                />
+              );
+            })}
+          </div>
+        </fieldset>
       </Section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

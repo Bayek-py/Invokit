@@ -1,12 +1,13 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import LandingExtras from "@/components/LandingExtras";
 import { pageMetadata } from "@/lib/site";
 import { FileText } from "lucide-react";
 
 export const metadata = pageMetadata({
-  title: "Free Invoice Generator for Small Business — Professional PDF Invoices",
+  title: "Free Invoice Generator for Small Business",
   description:
-    "Create professional invoices for your small business. Add your logo, tax details, and download a PDF instantly. No subscription, no signup required.",
+    "Create professional invoices for your small business. Add your logo, tax details and payment info, then download a PDF. No subscription, no signup.",
   path: "/invoice-generator/small-business/",
   socialTitle: "Free Small Business Invoice Generator | InvoKit",
 });
@@ -35,6 +36,12 @@ export default function SmallBusinessPage() {
           <div className="mt-8 text-center"><Link href="/invoice-generator/" className="inline-flex items-center gap-2 bg-[var(--brand)] text-white font-semibold px-6 py-3 rounded-xl hover:bg-[var(--brand-dark)] transition-colors">Start for Free</Link></div>
         </div>
       </section>
+      <LandingExtras
+        heading="Invoicing tips for small businesses"
+        points={["Invoice as soon as the work is delivered — delays push your payment back too.", "Use one numbering format for every invoice so payments are easy to match.", "Add your logo and an accent colour so your invoices look consistent and trustworthy.", "Put payment details on every invoice and offer more than one way to pay.", "Keep a PDF copy of every invoice you send for your records and your accountant."]}
+        faqs={[{"q": "Is InvoKit really free for small businesses?", "a": "Yes — unlimited invoices, estimates and receipts with no watermark and no signup."}, {"q": "Can I add my logo?", "a": "Yes. Upload a PNG, JPG or WebP logo in the generator; it appears on the preview and the PDF."}, {"q": "Where is my data stored?", "a": "Only in your browser. Drafts are saved on your device so you can come back to them, and nothing is sent to our servers."}]}
+        links={[{"label": "Invoice templates by industry", "href": "/invoice-templates/"}, {"label": "What to include on an invoice", "href": "/guides/what-to-include-on-an-invoice/"}, {"label": "How to follow up on unpaid invoices", "href": "/guides/how-to-follow-up-on-unpaid-invoices/"}, {"label": "Free receipt generator", "href": "/receipt-generator/"}]}
+      />
     </>
   );
 }

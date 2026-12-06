@@ -6,7 +6,7 @@ export const metadata = pageMetadata({
   title: "Free Estimate Generator — Create Professional Quotes | InvoKit",
   absoluteTitle: true,
   description:
-    "Create professional estimates and quotes in seconds. Free PDF download, automatic tax, and one-click conversion to an invoice when the job is approved. No signup.",
+    "Create professional estimates and quotes in seconds. Free PDF download, automatic tax and one-click conversion to an invoice when the job is approved.",
   path: "/estimate-generator/",
   keywords: ["estimate generator", "quote generator", "free estimate template", "quote maker", "estimate maker"],
 });

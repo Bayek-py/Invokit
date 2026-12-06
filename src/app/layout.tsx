@@ -6,15 +6,10 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
+// Geist (SIL OFL), Latin subset only — about 60% smaller than the full variable font.
 const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
+  src: "../fonts/geist-latin-wght-normal.woff2",
   variable: "--font-geist-sans",
-  weight: "100 900",
-  display: "swap",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
   weight: "100 900",
   display: "swap",
 });
@@ -26,7 +21,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Free invoice generator: create professional PDF invoices, estimates and receipts in seconds, plus GST and VAT calculators and an ABN checker. No signup required.",
+    "Free invoice generator: create professional PDF invoices, estimates and receipts in seconds, plus GST and VAT calculators and an ABN checker. No signup.",
   applicationName: SITE_NAME,
   authors: [{ name: SITE_NAME }],
   creator: SITE_NAME,
@@ -74,7 +69,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${geistSans.variable} antialiased`}>
         <SiteHeader />
         <main id="main" className="min-h-screen">
           {children}

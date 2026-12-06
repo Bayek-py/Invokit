@@ -25,11 +25,16 @@ npm start          # serve ./out locally
 
 ```
 src/app/                 pages (each sets its own canonical via pageMetadata)
+  invoice-templates/     template hub + /invoice-templates/[slug]/ (static params)
+  guides/                guide hub + /guides/[slug]/ (Article schema)
+src/content/templates.ts long-form copy for industry template pages
+src/content/guides.ts    guide articles (sections, FAQs, official sources)
+src/lib/templates.ts     industry line-item presets (?template=<slug>, ships to browser)
 src/components/
   GeneratorWorkspace.tsx editor + preview + download for one document type
   InvoiceEditor.tsx      form (labels adapt to invoice / estimate / receipt)
-  DocumentPreview.tsx    on-screen preview
-  DocumentPDF.tsx        PDF layout (mirrors the preview)
+  DocumentView.tsx       document markup (live preview + static sample invoices)
+  DocumentPDF.tsx        PDF layout (mirrors DocumentView; Inter font, no watermark)
   SiteHeader/SiteFooter  navigation (header has the mobile menu)
 src/context/InvoiceContext.tsx  state, local-draft autosave, ?region= presets
 src/lib/documents.ts     per-document labels/colours, region presets, draft storage
@@ -37,6 +42,22 @@ src/lib/site.ts          SITE_URL, CONTACT_EMAIL, metadata + breadcrumb helpers
 src/types/invoice.ts     data model, tax maths, date/currency formatting
 public/_headers          security headers + noindex for *.pages.dev previews
 ```
+
+### Presets via URL
+
+`/invoice-generator/?template=plumbing` loads an industry's line items, terms and notes (keeps the
+user's business details). Combine with `?region=` if needed. Both parameters are removed after use.
+
+### Adding content
+
+- New industry template: add line items to `src/lib/templates.ts` and copy to `src/content/templates.ts`.
+- New guide: add an entry to `src/content/guides.ts`. Pages, sitemap and hubs pick them up automatically.
+- Bump `SITE_UPDATED` in `src/app/sitemap.ts` (or a guide's `updated` date) when content changes.
+
+### Fonts
+
+- Site UI: Geist, Latin subset (`src/fonts`, SIL OFL).
+- Documents: Inter (`public/fonts`, SIL OFL). WOFF2 for the browser preview; WOFF for the PDF engine.
 
 ### Region presets
 

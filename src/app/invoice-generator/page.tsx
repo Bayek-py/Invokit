@@ -1,3 +1,4 @@
+import Link from "next/link";
 import GeneratorWorkspace from "@/components/GeneratorWorkspace";
 import JsonLd from "@/components/JsonLd";
 import { absoluteUrl, pageMetadata } from "@/lib/site";
@@ -7,7 +8,7 @@ export const metadata = pageMetadata({
   absoluteTitle: true,
   socialTitle: "Free Invoice Generator — Create PDF Invoices Online | InvoKit",
   description:
-    "Create invoices online free — no signup. Add your logo, line items, GST/VAT or sales tax and download a professional PDF in seconds. Drafts stay in your browser.",
+    "Create invoices online free — no signup, no watermark. Add your logo, line items and GST, VAT or sales tax, then download a professional PDF in seconds.",
   path: "/invoice-generator/",
   keywords: [
     "free invoice generator",
@@ -32,7 +33,12 @@ export default function InvoiceGeneratorPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-[var(--foreground)]">Free Invoice Generator</h1>
         <p className="text-[var(--muted-foreground)] mt-2">
-          Fill in the details and download your invoice as a PDF. No signup — your draft is saved in this browser.
+          Fill in the details and download your invoice as a PDF. No signup, no watermark — your draft is saved in this
+          browser. Want a head start?{" "}
+          <Link href="/invoice-templates/" className="text-[var(--brand)] underline underline-offset-2">
+            Pick an industry template
+          </Link>
+          .
         </p>
       </div>
 

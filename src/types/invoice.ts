@@ -13,6 +13,8 @@ export interface InvoiceData {
   invoiceNumber: string;
   invoiceDate: string; // YYYY-MM-DD (local)
   dueDate: string; // YYYY-MM-DD (local); "valid until" for estimates
+  /** Optional date the goods/services were supplied (required on UK invoices when it differs). */
+  supplyDate: string;
 
   // Business details
   businessName: string;
@@ -34,14 +36,47 @@ export interface InvoiceData {
   taxType: TaxType;
   taxRate: number; // percentage
   taxInclusive: boolean;
+  /** India: show GST as CGST + SGST halves (intra-state supply). */
+  splitGst: boolean;
   discount: number; // percentage
 
   // Additional
   notes: string;
+  /** How to pay: bank details, PayPal, payment link… shown in its own block. */
+  paymentDetails: string;
   paymentTerms: string;
   paymentMethod: string; // receipts
   currency: string;
-  showCredit: boolean;
+  /** Document accent colour (#rrggbb). */
+  accentColor: string;
+}
+
+/** Curated accent colours that print well and keep text contrast on white. */
+export const ACCENT_COLORS = [
+  { name: "Navy", value: "#1e3a8a" },
+  { name: "Blue", value: "#1d4ed8" },
+  { name: "Charcoal", value: "#1f2937" },
+  { name: "Teal", value: "#0f766e" },
+  { name: "Emerald", value: "#047857" },
+  { name: "Plum", value: "#6b21a8" },
+  { name: "Burgundy", value: "#9f1239" },
+  { name: "Amber", value: "#b45309" },
+] as const;
+
+/** Mix a #rrggbb colour with white. amount 0 = colour, 1 = white. */
+export function tint(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return "#f8fafc";
+  const n = parseInt(m[1], 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  const r = mix((n >> 16) & 255);
+  const g = mix((n >> 8) & 255);
+  const b = mix(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+export function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 }
 
 export const CURRENCIES = [
@@ -162,6 +197,23 @@ export function effectiveTaxRate(invoice: InvoiceData): number {
 
 export function taxLabel(invoice: InvoiceData): string {
   return TAX_PRESETS[invoice.taxType]?.short ?? "Tax";
+}
+
+/** Tax rows for the totals block — one row, or CGST + SGST halves for split Indian GST. */
+export function taxLines(invoice: InvoiceData, taxAmount: number): { label: string; amount: number }[] {
+  const rate = effectiveTaxRate(invoice);
+  if (rate <= 0) return [];
+  const incl = invoice.taxInclusive ? ", included" : "";
+  if (invoice.splitGst && invoice.taxType === "gst") {
+    const half = Math.round((rate / 2) * 1000) / 1000;
+    return [
+      { label: `CGST (${half}%${incl})`, amount: taxAmount / 2 },
+      { label: `SGST (${half}%${incl})`, amount: taxAmount / 2 },
+    ];
+  }
+  // Indian GST that isn't split is inter-state, which is IGST.
+  const label = invoice.taxType === "gst" && invoice.currency === "INR" ? "IGST" : taxLabel(invoice);
+  return [{ label: `${label} (${rate}%${incl})`, amount: taxAmount }];
 }
 
 export function clamp(value: number, min: number, max: number): number {

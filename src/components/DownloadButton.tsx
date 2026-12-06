@@ -20,11 +20,19 @@ export default function DownloadButton() {
     setError(null);
     try {
       // Loaded on demand: the PDF engine is large and only needed at download time.
-      const [{ pdf }, { default: DocumentPDF }] = await Promise.all([
+      const [{ pdf }, { default: DocumentPDF, registerPdfFonts }] = await Promise.all([
         import("@react-pdf/renderer"),
         import("./DocumentPDF"),
       ]);
-      const blob = await pdf(<DocumentPDF invoice={invoice} docType={docType} />).toBlob();
+      registerPdfFonts();
+      let blob: Blob;
+      try {
+        blob = await pdf(<DocumentPDF invoice={invoice} docType={docType} font="Inter" />).toBlob();
+      } catch (fontErr) {
+        // Font files unreachable (offline, blocked) — fall back to the built-in PDF font.
+        console.warn("Falling back to Helvetica:", fontErr);
+        blob = await pdf(<DocumentPDF invoice={invoice} docType={docType} font="Helvetica" />).toBlob();
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
