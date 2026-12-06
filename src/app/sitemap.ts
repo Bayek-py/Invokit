@@ -1,67 +1,35 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { absoluteUrl } from "@/lib/site";
 
-const SITE_URL = "https://invokit.net";
+export const dynamic = "force-static";
+
+type Freq = MetadataRoute.Sitemap[number]["changeFrequency"];
+
+const PAGES: { path: string; priority: number; changeFrequency: Freq }[] = [
+  { path: "/", priority: 1.0, changeFrequency: "weekly" },
+  { path: "/invoice-generator/", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/estimate-generator/", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/receipt-generator/", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/tools/gst-calculator/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/tools/abn-lookup/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/tools/vat-calculator/", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/invoice-generator/australia/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/invoice-generator/freelancers/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/invoice-generator/small-business/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/invoice-generator/contractors/", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/invoice-generator/uk/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/invoice-generator/us/", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/invoice-generator/canada/", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/invoice-generator/india/", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/privacy/", priority: 0.3, changeFrequency: "yearly" },
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
-  return [
-    {
-      url: SITE_URL,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${SITE_URL}/invoice-generator`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/estimate-generator`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/receipt-generator`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/tools/gst-calculator`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/tools/abn-lookup`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/tools/vat-calculator`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${SITE_URL}/invoice-templates`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    // Location & use-case landing pages
-    { url: `${SITE_URL}/invoice-generator/australia`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}/invoice-generator/freelancers`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}/invoice-generator/small-business`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}/invoice-generator/contractors`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE_URL}/invoice-generator/uk`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}/invoice-generator/us`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${SITE_URL}/invoice-generator/canada`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE_URL}/invoice-generator/india`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-  ];
+  const lastModified = new Date();
+  return PAGES.map((p) => ({
+    url: absoluteUrl(p.path),
+    lastModified,
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
+  }));
 }

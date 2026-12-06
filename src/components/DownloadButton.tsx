@@ -1,54 +1,73 @@
 "use client";
 
 import { useState } from "react";
-import { useInvoice } from "@/context/InvoiceContext";
 import { Download, Loader2 } from "lucide-react";
+import { useInvoice } from "@/context/InvoiceContext";
+import { DOC_CONFIG } from "@/lib/documents";
+
+function safeFileName(name: string): string {
+  return name.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "document";
+}
 
 export default function DownloadButton() {
-  const { invoice } = useInvoice();
+  const { docType, invoice } = useInvoice();
+  const cfg = DOC_CONFIG[docType];
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleDownload = async () => {
     setLoading(true);
+    setError(null);
     try {
-      // Dynamic import to avoid SSR issues with @react-pdf/renderer
-      const [{ pdf }, { default: InvoicePDF }] = await Promise.all([
+      // Loaded on demand: the PDF engine is large and only needed at download time.
+      const [{ pdf }, { default: DocumentPDF }] = await Promise.all([
         import("@react-pdf/renderer"),
-        import("./InvoicePDF"),
+        import("./DocumentPDF"),
       ]);
-      const blob = await pdf(<InvoicePDF invoice={invoice} />).toBlob();
+      const blob = await pdf(<DocumentPDF invoice={invoice} docType={docType} />).toBlob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${invoice.invoiceNumber || "invoice"}.pdf`;
+      a.download = `${safeFileName(`${cfg.filePrefix}-${invoice.invoiceNumber}`)}.pdf`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      a.remove();
+      // Revoking immediately can cancel the download in some browsers.
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (err) {
       console.error("PDF generation failed:", err);
+      setError("Sorry — the PDF couldn't be created. Please try again, or use a different browser.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <button
-      onClick={handleDownload}
-      disabled={loading}
-      className="w-full flex items-center justify-center gap-2 bg-[var(--brand)] text-white font-medium py-3 px-6 rounded-xl hover:bg-[var(--brand-dark)] disabled:opacity-60 transition-colors text-sm"
-    >
-      {loading ? (
-        <>
-          <Loader2 size={18} className="animate-spin" />
-          Generating PDF...
-        </>
-      ) : (
-        <>
-          <Download size={18} />
-          Download PDF
-        </>
+    <div>
+      <button
+        type="button"
+        onClick={handleDownload}
+        disabled={loading}
+        style={{ backgroundColor: cfg.accent }}
+        className="w-full flex items-center justify-center gap-2 text-white font-medium py-3 px-6 rounded-xl hover:brightness-95 disabled:opacity-60 transition text-sm"
+      >
+        {loading ? (
+          <>
+            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+            Generating PDF…
+          </>
+        ) : (
+          <>
+            <Download size={18} aria-hidden="true" />
+            {cfg.downloadLabel}
+          </>
+        )}
+      </button>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-[var(--danger)]">
+          {error}
+        </p>
       )}
-    </button>
+    </div>
   );
 }

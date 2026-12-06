@@ -1,18 +1,15 @@
-import type { Metadata } from "next";
+import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata } from "@/lib/site";
 import { FileText, Calculator, Search, Download, Shield, Zap } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Free Invoice Generator Australia — GST-Ready PDF Invoices",
   description:
-    "Create free Australian invoices with GST. ABN-ready invoice template, GST calculator, and PDF export. No signup. Compliant with ATO requirements.",
-  alternates: { canonical: "https://invokit.net/invoice-generator/australia" },
-  openGraph: {
-    title: "Free Australian Invoice Generator — GST + ABN | InvoKit",
-    description:
-      "Generate GST-compliant Australian invoices with ABN, GST breakdown, and instant PDF download. Free. No signup.",
-    url: "https://invokit.net/invoice-generator/australia",
-  },
-};
+    "Create free Australian invoices with GST. ABN-ready tax invoice with 10% GST pre-set, GST calculator and PDF export. Free, no signup.",
+  path: "/invoice-generator/australia/",
+  socialTitle: "Free Australian Invoice Generator — GST + ABN | InvoKit",
+});
 
 export default function AustraliaInvoicePage() {
   const jsonLd = {
@@ -20,21 +17,21 @@ export default function AustraliaInvoicePage() {
     "@type": "WebPage",
     name: "Free Invoice Generator Australia — GST-Ready PDF Invoices",
     description:
-      "Create free Australian invoices with GST. ABN-ready invoice template, GST calculator, and PDF export. Compliant with ATO requirements.",
-    url: "https://invokit.net/invoice-generator/australia",
+      "Create free Australian invoices with GST. ABN-ready tax invoice with 10% GST pre-set, GST calculator and PDF export.",
+    url: "https://www.invokit.net/invoice-generator/australia/",
     breadcrumb: {
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://invokit.net" },
-        { "@type": "ListItem", position: 2, name: "Invoice Generator", item: "https://invokit.net/invoice-generator" },
-        { "@type": "ListItem", position: 3, name: "Australia", item: "https://invokit.net/invoice-generator/australia" },
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://www.invokit.net/" },
+        { "@type": "ListItem", position: 2, name: "Invoice Generator", item: "https://www.invokit.net/invoice-generator/" },
+        { "@type": "ListItem", position: 3, name: "Australia", item: "https://www.invokit.net/invoice-generator/australia/" },
       ],
     },
   };
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
 
       {/* Hero */}
       <section className="bg-gradient-to-b from-[var(--brand-light)] to-white py-20">
@@ -52,20 +49,20 @@ export default function AustraliaInvoicePage() {
             ATO-ready. No signup required.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="/invoice-generator"
+            <Link
+              href="/invoice-generator/?region=au"
               className="inline-flex items-center justify-center gap-2 bg-[var(--brand)] text-white font-semibold px-8 py-4 rounded-xl hover:bg-[var(--brand-dark)] transition-colors text-lg"
             >
               <FileText size={20} />
               Create Free AU Invoice
-            </a>
-            <a
-              href="/tools/gst-calculator"
+            </Link>
+            <Link
+              href="/tools/gst-calculator/"
               className="inline-flex items-center justify-center gap-2 border-2 border-[var(--border)] text-[var(--foreground)] font-semibold px-8 py-4 rounded-xl hover:border-[var(--brand)] hover:text-[var(--brand)] transition-colors text-lg"
             >
               <Calculator size={20} />
               GST Calculator
-            </a>
+            </Link>
           </div>
           <p className="mt-4 text-sm text-[var(--muted-foreground)]">No credit card. No signup. 100% free.</p>
         </div>
@@ -78,12 +75,12 @@ export default function AustraliaInvoicePage() {
             Everything Australian invoices need
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Feature icon={<Calculator size={22} />} title="Automatic GST (10%)" description="Toggle GST on/off. Invoice totals automatically show GST-inclusive and GST-exclusive amounts — ATO compliant." />
-            <Feature icon={<Search size={22} />} title="ABN Lookup" description="Validate your Australian Business Number instantly via the ABR registry before adding it to your invoice." />
-            <Feature icon={<FileText size={22} />} title="Tax Invoice Format" description='Invoices over $82.50 (GST-inclusive) must show specific details. InvoKit formats your invoice as a compliant "Tax Invoice".' />
-            <Feature icon={<Download size={22} />} title="Instant PDF Download" description="Download a professional PDF invoice immediately. Email it to clients or print it. No watermark on paid plans." />
+            <Feature icon={<Calculator size={22} />} title="Automatic GST (10%)" description="Opens with 10% GST pre-set. Works with GST-inclusive or GST-exclusive prices and shows the GST amount separately." />
+            <Feature icon={<Search size={22} />} title="ABN Lookup" description="Check your Australian Business Number is valid and confirm it on the official ABR before adding it to your invoice." />
+            <Feature icon={<FileText size={22} />} title="Tax Invoice Format" description='Invoices over $82.50 (GST-inclusive) must show specific details. InvoKit titles your invoice "Tax Invoice" and shows your ABN and the GST amount.' />
+            <Feature icon={<Download size={22} />} title="Instant PDF Download" description="Download a professional PDF invoice immediately. Email it to clients or print it. Turn off the InvoKit credit with one click." />
             <Feature icon={<Shield size={22} />} title="Your Data Stays Private" description="All invoice data stays in your browser. We never store your business details or client information." />
-            <Feature icon={<Zap size={22} />} title="Multi-Currency (AUD default)" description="Defaults to Australian Dollars. Switch to any currency for international clients." />
+            <Feature icon={<Zap size={22} />} title="Multi-Currency (AUD default)" description="Opens in Australian dollars. Switch currency for international clients." />
           </div>
         </div>
       </section>
@@ -106,12 +103,12 @@ export default function AustraliaInvoicePage() {
             <p className="text-sm">InvoKit handles all of this automatically. Just enter your details and download.</p>
           </div>
           <div className="mt-8">
-            <a
-              href="/invoice-generator"
+            <Link
+              href="/invoice-generator/?region=au"
               className="inline-flex items-center gap-2 bg-[var(--brand)] text-white font-semibold px-6 py-3 rounded-xl hover:bg-[var(--brand-dark)] transition-colors"
             >
               Create Your Tax Invoice Now
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -121,18 +118,18 @@ export default function AustraliaInvoicePage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-2xl font-bold text-[var(--foreground)] mb-8">More Australian business tools</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <a href="/tools/gst-calculator" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
+            <Link href="/tools/gst-calculator/" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
               <div className="font-semibold text-[var(--foreground)] mb-1">GST Calculator</div>
               <p className="text-sm text-[var(--muted-foreground)]">Calculate GST-inclusive and exclusive amounts for any sale.</p>
-            </a>
-            <a href="/tools/abn-lookup" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
+            </Link>
+            <Link href="/tools/abn-lookup/" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
               <div className="font-semibold text-[var(--foreground)] mb-1">ABN Lookup</div>
               <p className="text-sm text-[var(--muted-foreground)]">Validate any ABN instantly via the Australian Business Register.</p>
-            </a>
-            <a href="/receipt-generator" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
+            </Link>
+            <Link href="/receipt-generator/" className="p-5 rounded-xl border border-[var(--border)] bg-white hover:border-[var(--brand)] transition-colors text-left">
               <div className="font-semibold text-[var(--foreground)] mb-1">Receipt Generator</div>
               <p className="text-sm text-[var(--muted-foreground)]">Create payment receipts for completed transactions.</p>
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -145,7 +142,7 @@ export default function AustraliaInvoicePage() {
             <FAQ q="Do I need an ABN to issue an invoice in Australia?" a="If you are running a business in Australia and registered for GST, yes — your ABN must appear on every tax invoice. If you are not registered for GST (under $75,000 annual turnover), you still need an ABN but the invoice does not need to say 'Tax Invoice'." />
             <FAQ q="When do I need to charge GST?" a="If your business has a GST turnover of $75,000 or more per year ($150,000 for non-profits), you must register for GST and charge 10% on taxable supplies. Ride-share and taxi drivers must register regardless of turnover." />
             <FAQ q="What is the difference between a tax invoice and a regular invoice?" a="A tax invoice includes your ABN, the words 'Tax Invoice', and a breakdown of GST. It is required for sales over $82.50 (GST-inclusive). Regular invoices are for sales below that threshold or for GST-free goods and services." />
-            <FAQ q="Is InvoKit free to use for Australian businesses?" a="Yes — you can create and download invoices for free. Free invoices include a small InvoKit watermark. Upgrade to remove it." />
+            <FAQ q="Is InvoKit free to use for Australian businesses?" a="Yes — it's completely free. A small 'Made with InvoKit' credit is added by default, and you can switch it off before downloading." />
           </div>
         </div>
       </section>

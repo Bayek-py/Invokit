@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["next", "dev", "-p", "3002"],
       "port": 3002
+    },
+    {
+      "name": "invokit-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "3003", "--directory", "out"],
+      "port": 3003
     }
   ]
 }

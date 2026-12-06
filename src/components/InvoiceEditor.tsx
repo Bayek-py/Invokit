@@ -1,74 +1,211 @@
 "use client";
 
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useInvoice } from "@/context/InvoiceContext";
-import { CURRENCIES, TAX_PRESETS, type InvoiceData } from "@/types/invoice";
-import { Plus, Trash2, RotateCcw } from "lucide-react";
+import { DOC_CONFIG } from "@/lib/documents";
+import {
+  CURRENCIES,
+  PAYMENT_METHODS,
+  PAYMENT_TERMS,
+  TAX_ID_LABELS,
+  TAX_PRESETS,
+  calculateLineTotal,
+  formatCurrency,
+  type TaxType,
+} from "@/types/invoice";
+import { ImagePlus, Plus, RotateCcw, Trash2, X } from "lucide-react";
+
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+
+/** Downscale an uploaded logo so drafts stay small enough for localStorage and the PDF. */
+function readLogo(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      reject(new Error("Please choose a PNG, JPG or WebP image."));
+      return;
+    }
+    if (file.size > MAX_LOGO_BYTES) {
+      reject(new Error("That image is over 5 MB. Please choose a smaller file."));
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 400 / img.width, 160 / img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d");
+      URL.revokeObjectURL(url);
+      if (!ctx) {
+        reject(new Error("Couldn't process that image."));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      // PNG keeps transparency; react-pdf supports PNG and JPEG data URLs.
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Couldn't read that image."));
+    };
+    img.src = url;
+  });
+}
 
 export default function InvoiceEditor() {
-  const { invoice, updateField, updateItem, addItem, removeItem, resetInvoice } =
+  const { docType, invoice, updateField, updateItem, addItem, removeItem, resetInvoice } =
     useInvoice();
+  const cfg = DOC_CONFIG[docType];
+  const isReceipt = docType === "receipt";
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const onLogo = async (file: File | undefined) => {
+    if (!file) return;
+    setLogoError(null);
+    try {
+      updateField("businessLogo", await readLogo(file));
+    } catch (e) {
+      setLogoError(e instanceof Error ? e.message : "Couldn't use that image.");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const onReset = () => {
+    if (window.confirm("Clear every field and start a new document? This can't be undone.")) {
+      resetInvoice();
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Invoice Meta */}
-      <Section title="Invoice Details">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title="Document details">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="Invoice Number"
+            label="Document title"
+            value={invoice.documentTitle}
+            onChange={(v) => updateField("documentTitle", v)}
+            placeholder={cfg.defaultTitle}
+          />
+          <Input
+            label={cfg.numberLabel}
             value={invoice.invoiceNumber}
             onChange={(v) => updateField("invoiceNumber", v)}
           />
-          <Select
-            label="Currency"
-            value={invoice.currency}
-            onChange={(v) => updateField("currency", v)}
-            options={CURRENCIES.map((c) => ({
-              value: c.code,
-              label: `${c.symbol} ${c.code}`,
-            }))}
-          />
           <Input
-            label="Invoice Date"
+            label={cfg.dateLabel}
             type="date"
             value={invoice.invoiceDate}
             onChange={(v) => updateField("invoiceDate", v)}
           />
-          <Input
-            label="Due Date"
-            type="date"
-            value={invoice.dueDate}
-            onChange={(v) => updateField("dueDate", v)}
+          {cfg.secondDateLabel ? (
+            <Input
+              label={cfg.secondDateLabel}
+              type="date"
+              value={invoice.dueDate}
+              onChange={(v) => updateField("dueDate", v)}
+            />
+          ) : (
+            <Select
+              label="Payment method"
+              value={invoice.paymentMethod}
+              onChange={(v) => updateField("paymentMethod", v)}
+              options={PAYMENT_METHODS.map((m) => ({ value: m, label: m }))}
+            />
+          )}
+          <Select
+            label="Currency"
+            value={invoice.currency}
+            onChange={(v) => updateField("currency", v)}
+            options={CURRENCIES.map((c) => ({ value: c.code, label: `${c.code} — ${c.name}` }))}
           />
+          {cfg.termsLabel && (
+            <Select
+              label={cfg.termsLabel}
+              value={invoice.paymentTerms}
+              onChange={(v) => updateField("paymentTerms", v)}
+              options={PAYMENT_TERMS.map((t) => ({ value: t, label: t }))}
+            />
+          )}
         </div>
       </Section>
 
-      {/* Business Details */}
-      <Section title="Your Business">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title="Your business">
+        <div className="flex items-center gap-4">
+          {invoice.businessLogo ? (
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+              <img
+                src={invoice.businessLogo}
+                alt="Your logo"
+                className="h-14 max-w-[160px] object-contain border border-[var(--border)] rounded-lg p-1 bg-white"
+              />
+              <button
+                type="button"
+                onClick={() => updateField("businessLogo", null)}
+                className="absolute -top-2 -right-2 bg-white border border-[var(--border)] rounded-full p-0.5 text-[var(--muted-foreground)] hover:text-[var(--danger)]"
+                aria-label="Remove logo"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ) : null}
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-[var(--brand)] hover:text-[var(--brand-dark)] cursor-pointer">
+            <ImagePlus size={16} aria-hidden="true" />
+            {invoice.businessLogo ? "Change logo" : "Add logo"}
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              onChange={(e) => onLogo(e.target.files?.[0])}
+            />
+          </label>
+        </div>
+        {logoError && (
+          <p role="alert" className="text-sm text-[var(--danger)]">
+            {logoError}
+          </p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="Business Name"
+            label="Business name"
             value={invoice.businessName}
             onChange={(v) => updateField("businessName", v)}
             placeholder="Your Company Ltd"
+            autoComplete="organization"
           />
-          <Input
-            label="Tax ID / ABN"
-            value={invoice.businessTaxId}
-            onChange={(v) => updateField("businessTaxId", v)}
-            placeholder="e.g. 12 345 678 901"
-          />
+          <div className="grid grid-cols-[minmax(0,7rem)_1fr] gap-2">
+            <Select
+              label="ID type"
+              value={invoice.taxIdLabel}
+              onChange={(v) => updateField("taxIdLabel", v)}
+              options={TAX_ID_LABELS.map((l) => ({ value: l, label: l }))}
+            />
+            <Input
+              label="ID number"
+              value={invoice.businessTaxId}
+              onChange={(v) => updateField("businessTaxId", v)}
+              placeholder="e.g. 51 824 753 556"
+            />
+          </div>
           <Input
             label="Email"
             type="email"
             value={invoice.businessEmail}
             onChange={(v) => updateField("businessEmail", v)}
             placeholder="you@company.com"
+            autoComplete="email"
           />
           <Input
             label="Phone"
+            type="tel"
             value={invoice.businessPhone}
             onChange={(v) => updateField("businessPhone", v)}
             placeholder="+1 234 567 890"
+            autoComplete="tel"
           />
         </div>
         <Textarea
@@ -79,17 +216,16 @@ export default function InvoiceEditor() {
         />
       </Section>
 
-      {/* Client Details */}
-      <Section title="Bill To">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title={cfg.partyLabel}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
-            label="Client Name"
+            label="Client name"
             value={invoice.clientName}
             onChange={(v) => updateField("clientName", v)}
             placeholder="Client Company"
           />
           <Input
-            label="Client Email"
+            label="Client email"
             type="email"
             value={invoice.clientEmail}
             onChange={(v) => updateField("clientEmail", v)}
@@ -97,176 +233,193 @@ export default function InvoiceEditor() {
           />
         </div>
         <Textarea
-          label="Client Address"
+          label="Client address"
           value={invoice.clientAddress}
           onChange={(v) => updateField("clientAddress", v)}
           placeholder="456 Client Ave, City, State 67890"
         />
       </Section>
 
-      {/* Line Items */}
-      <Section title="Line Items">
+      <Section title="Line items">
         <div className="space-y-3">
-          {/* Header */}
-          <div className="grid grid-cols-[1fr_80px_100px_100px_36px] gap-2 text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide">
-            <span>Description</span>
-            <span>Qty</span>
-            <span>Rate</span>
-            <span>Amount</span>
-            <span></span>
+          <div
+            className="hidden sm:grid grid-cols-12 gap-2 text-xs font-medium text-[var(--muted-foreground)] uppercase tracking-wide"
+            aria-hidden="true"
+          >
+            <span className="col-span-5">Description</span>
+            <span className="col-span-2 text-right">Qty</span>
+            <span className="col-span-2 text-right">Rate</span>
+            <span className="col-span-2 text-right">Amount</span>
+            <span className="col-span-1" />
           </div>
 
-          {invoice.items.map((item) => (
+          {invoice.items.map((item, idx) => (
             <div
               key={item.id}
-              className="grid grid-cols-[1fr_80px_100px_100px_36px] gap-2 items-center"
+              className="grid grid-cols-12 gap-2 items-center border-b border-[var(--border)] pb-3 sm:border-0 sm:pb-0"
             >
               <input
                 type="text"
                 value={item.description}
-                onChange={(e) =>
-                  updateItem(item.id, "description", e.target.value)
-                }
+                onChange={(e) => updateItem(item.id, "description", e.target.value)}
                 placeholder="Item description"
-                className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
+                aria-label={`Item ${idx + 1} description`}
+                className={`col-span-12 sm:col-span-5 ${fieldClass}`}
               />
               <input
                 type="number"
+                inputMode="decimal"
                 value={item.quantity || ""}
-                onChange={(e) =>
-                  updateItem(item.id, "quantity", parseFloat(e.target.value) || 0)
-                }
+                onChange={(e) => updateItem(item.id, "quantity", parseFloat(e.target.value) || 0)}
                 min="0"
-                className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
+                step="any"
+                placeholder="Qty"
+                aria-label={`Item ${idx + 1} quantity`}
+                className={`col-span-3 sm:col-span-2 text-right ${fieldClass}`}
               />
               <input
                 type="number"
+                inputMode="decimal"
                 value={item.rate || ""}
-                onChange={(e) =>
-                  updateItem(item.id, "rate", parseFloat(e.target.value) || 0)
-                }
-                min="0"
+                onChange={(e) => updateItem(item.id, "rate", parseFloat(e.target.value) || 0)}
                 step="0.01"
-                className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
+                placeholder="Rate"
+                aria-label={`Item ${idx + 1} rate`}
+                className={`col-span-4 sm:col-span-2 text-right ${fieldClass}`}
               />
-              <div className="px-3 py-2 text-sm text-right font-medium text-[var(--foreground)]">
-                {(item.quantity * item.rate).toFixed(2)}
+              <div
+                className="col-span-4 sm:col-span-2 px-1 py-2 text-sm text-right font-medium text-[var(--foreground)] tabular-nums truncate"
+                aria-label={`Item ${idx + 1} amount`}
+                title={formatCurrency(calculateLineTotal(item), invoice.currency)}
+              >
+                {calculateLineTotal(item).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </div>
               <button
+                type="button"
                 onClick={() => removeItem(item.id)}
                 disabled={invoice.items.length === 1}
-                className="p-2 text-[var(--muted-foreground)] hover:text-[var(--danger)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className="col-span-1 p-2 justify-self-end text-[var(--muted-foreground)] hover:text-[var(--danger)] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                aria-label={`Remove item ${idx + 1}`}
                 title="Remove item"
               >
-                <Trash2 size={16} />
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           ))}
         </div>
 
         <button
+          type="button"
           onClick={addItem}
           className="mt-3 flex items-center gap-2 text-sm font-medium text-[var(--brand)] hover:text-[var(--brand-dark)] transition-colors"
         >
-          <Plus size={16} />
-          Add Line Item
+          <Plus size={16} aria-hidden="true" />
+          Add line item
         </button>
       </Section>
 
-      {/* Tax & Discount */}
-      <Section title="Tax & Discount">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title="Tax & discount">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select
-            label="Tax Type"
+            label="Tax type"
             value={invoice.taxType}
-            onChange={(v) =>
-              updateField("taxType", v as InvoiceData["taxType"])
-            }
-            options={Object.entries(TAX_PRESETS).map(([key, val]) => ({
+            onChange={(v) => updateField("taxType", v as TaxType)}
+            options={(Object.keys(TAX_PRESETS) as TaxType[]).map((key) => ({
               value: key,
-              label: val.label,
+              label: TAX_PRESETS[key].label,
             }))}
           />
-          <Input
-            label="Tax Rate (%)"
-            type="number"
-            value={String(invoice.taxRate)}
-            onChange={(v) => updateField("taxRate", parseFloat(v) || 0)}
+          <NumberInput
+            label="Tax rate (%)"
+            value={invoice.taxRate}
+            onChange={(v) => updateField("taxRate", v)}
+            disabled={invoice.taxType === "none"}
+            max={100}
           />
-          <Input
+          <NumberInput
             label="Discount (%)"
-            type="number"
-            value={String(invoice.discount)}
-            onChange={(v) => updateField("discount", parseFloat(v) || 0)}
+            value={invoice.discount}
+            onChange={(v) => updateField("discount", v)}
+            max={100}
           />
-          <div className="flex items-end pb-1">
+          <div className="flex items-end pb-2">
             <label className="flex items-center gap-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={invoice.taxInclusive}
-                onChange={(e) =>
-                  updateField("taxInclusive", e.target.checked)
-                }
-                className="w-4 h-4 rounded border-[var(--border)] text-[var(--brand)] focus:ring-[var(--brand)]"
+                onChange={(e) => updateField("taxInclusive", e.target.checked)}
+                disabled={invoice.taxType === "none"}
+                className="w-4 h-4 rounded border-[var(--border)] accent-[var(--brand)]"
               />
-              Tax inclusive
+              Prices already include tax
             </label>
           </div>
         </div>
       </Section>
 
-      {/* Notes */}
-      <Section title="Additional Info">
-        <div className="grid grid-cols-2 gap-4">
-          <Select
-            label="Payment Terms"
-            value={invoice.paymentTerms}
-            onChange={(v) => updateField("paymentTerms", v)}
-            options={[
-              { value: "Due on Receipt", label: "Due on Receipt" },
-              { value: "Net 7", label: "Net 7" },
-              { value: "Net 14", label: "Net 14" },
-              { value: "Net 30", label: "Net 30" },
-              { value: "Net 60", label: "Net 60" },
-            ]}
-          />
-        </div>
+      <Section title="Additional info">
         <Textarea
           label="Notes"
           value={invoice.notes}
           onChange={(v) => updateField("notes", v)}
-          placeholder="Thank you for your business!"
+          placeholder={
+            isReceipt
+              ? "Thank you for your payment!"
+              : "Payment details (e.g. bank account), thank-you note, etc."
+          }
         />
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input
+            type="checkbox"
+            checked={invoice.showCredit}
+            onChange={(e) => updateField("showCredit", e.target.checked)}
+            className="w-4 h-4 rounded border-[var(--border)] accent-[var(--brand)]"
+          />
+          Show a small &ldquo;Made with InvoKit&rdquo; credit
+        </label>
       </Section>
 
-      {/* Reset */}
-      <button
-        onClick={resetInvoice}
-        className="flex items-center gap-2 text-sm text-[var(--muted-foreground)] hover:text-[var(--danger)] transition-colors"
-      >
-        <RotateCcw size={14} />
-        Reset Invoice
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[var(--muted-foreground)]">
+          Drafts are saved automatically in this browser only.
+        </p>
+        <button
+          type="button"
+          onClick={onReset}
+          className="flex items-center gap-2 text-sm text-[var(--muted-foreground)] hover:text-[var(--danger)] transition-colors"
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+          Start over
+        </button>
+      </div>
     </div>
   );
 }
 
-// ---- Reusable form primitives ----
+// ---- form primitives ----
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+const fieldClass =
+  "w-full min-w-0 px-3 py-2 border border-[var(--border)] rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent disabled:bg-[var(--muted)] disabled:text-[var(--muted-foreground)]";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="bg-white border border-[var(--border)] rounded-xl p-5 space-y-4">
+    <section className="bg-white border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
       <h2 className="text-sm font-semibold text-[var(--foreground)] uppercase tracking-wide">
         {title}
       </h2>
       {children}
-    </div>
+    </section>
+  );
+}
+
+function Label({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
+      {children}
+    </label>
   );
 }
 
@@ -276,24 +429,61 @@ function Input({
   onChange,
   type = "text",
   placeholder,
+  autoComplete,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
   placeholder?: string;
+  autoComplete?: string;
 }) {
+  const id = useId();
   return (
-    <div>
-      <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
-        {label}
-      </label>
+    <div className="min-w-0">
+      <Label htmlFor={id}>{label}</Label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
+        autoComplete={autoComplete ?? "off"}
+        className={fieldClass}
+      />
+    </div>
+  );
+}
+
+function NumberInput({
+  label,
+  value,
+  onChange,
+  disabled,
+  max,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  disabled?: boolean;
+  max?: number;
+}) {
+  const id = useId();
+  return (
+    <div className="min-w-0">
+      <Label htmlFor={id}>{label}</Label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        value={value === 0 ? "" : String(value)}
+        placeholder="0"
+        onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
+        min="0"
+        max={max}
+        step="any"
+        disabled={disabled}
+        className={fieldClass}
       />
     </div>
   );
@@ -310,17 +500,17 @@ function Textarea({
   onChange: (value: string) => void;
   placeholder?: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={3}
-        className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
+        className={`${fieldClass} resize-y`}
       />
     </div>
   );
@@ -337,16 +527,11 @@ function Select({
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
 }) {
+  const id = useId();
   return (
-    <div>
-      <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 border border-[var(--border)] rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand)] focus:border-transparent"
-      >
+    <div className="min-w-0">
+      <Label htmlFor={id}>{label}</Label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass}>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -356,3 +541,4 @@ function Select({
     </div>
   );
 }
+

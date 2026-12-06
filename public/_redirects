@@ -1,0 +1,2 @@
+# Cloudflare Pages ignores domain-level rules here, so invokit.net -> www.invokit.net
+# is set up as a Redirect Rule in the Cloudflare dashboard instead (see README).

@@ -3,123 +3,139 @@ export interface LineItem {
   description: string;
   quantity: number;
   rate: number;
-  tax: number; // percentage
 }
 
+export type TaxType = "none" | "gst" | "vat" | "sales_tax" | "custom";
+
 export interface InvoiceData {
-  // Invoice meta
+  /** Heading printed on the document, e.g. "Invoice", "Tax Invoice", "Quote". */
+  documentTitle: string;
   invoiceNumber: string;
-  invoiceDate: string;
-  dueDate: string;
-  status: "draft" | "sent" | "paid" | "overdue";
+  invoiceDate: string; // YYYY-MM-DD (local)
+  dueDate: string; // YYYY-MM-DD (local); "valid until" for estimates
 
   // Business details
   businessName: string;
   businessEmail: string;
   businessPhone: string;
   businessAddress: string;
-  businessTaxId: string; // ABN, GST, VAT, EIN etc.
-  businessLogo: string | null;
+  businessTaxId: string;
+  taxIdLabel: string; // "ABN", "VAT No.", "GSTIN", ...
+  businessLogo: string | null; // data URL, downscaled in the browser
 
   // Client details
   clientName: string;
   clientEmail: string;
-  clientPhone: string;
   clientAddress: string;
 
-  // Line items
   items: LineItem[];
 
   // Tax
-  taxType: "none" | "gst" | "vat" | "sales_tax" | "custom";
-  taxRate: number; // default percentage
+  taxType: TaxType;
+  taxRate: number; // percentage
   taxInclusive: boolean;
+  discount: number; // percentage
 
   // Additional
   notes: string;
   paymentTerms: string;
+  paymentMethod: string; // receipts
   currency: string;
-  discount: number; // percentage
+  showCredit: boolean;
 }
 
 export const CURRENCIES = [
   { code: "USD", symbol: "$", name: "US Dollar" },
   { code: "AUD", symbol: "A$", name: "Australian Dollar" },
-  { code: "EUR", symbol: "\u20ac", name: "Euro" },
-  { code: "GBP", symbol: "\u00a3", name: "British Pound" },
+  { code: "EUR", symbol: "€", name: "Euro" },
+  { code: "GBP", symbol: "£", name: "British Pound" },
   { code: "CAD", symbol: "C$", name: "Canadian Dollar" },
   { code: "NZD", symbol: "NZ$", name: "New Zealand Dollar" },
-  { code: "INR", symbol: "\u20b9", name: "Indian Rupee" },
+  { code: "INR", symbol: "₹", name: "Indian Rupee" },
   { code: "SGD", symbol: "S$", name: "Singapore Dollar" },
-  { code: "JPY", symbol: "\u00a5", name: "Japanese Yen" },
+  { code: "JPY", symbol: "¥", name: "Japanese Yen" },
 ] as const;
 
-export const TAX_PRESETS = {
-  none: { label: "No Tax", rate: 0 },
-  gst: { label: "GST (10%)", rate: 10 },
-  vat: { label: "VAT (20%)", rate: 20 },
-  sales_tax: { label: "Sales Tax (varies)", rate: 0 },
-  custom: { label: "Custom", rate: 0 },
-} as const;
+/** `rate: null` keeps whatever rate the user already entered. */
+export const TAX_PRESETS: Record<TaxType, { label: string; rate: number | null; short: string }> = {
+  none: { label: "No tax", rate: 0, short: "Tax" },
+  gst: { label: "GST", rate: 10, short: "GST" },
+  vat: { label: "VAT", rate: 20, short: "VAT" },
+  sales_tax: { label: "Sales tax", rate: null, short: "Sales Tax" },
+  custom: { label: "Custom / other", rate: null, short: "Tax" },
+};
 
-export function createDefaultInvoice(): InvoiceData {
-  const today = new Date();
-  const due = new Date(today);
-  due.setDate(due.getDate() + 30);
+export const TAX_ID_LABELS = ["Tax ID", "ABN", "VAT No.", "GSTIN", "GST/HST No.", "EIN", "NZBN"] as const;
 
-  return {
-    invoiceNumber: "INV-0001",
-    invoiceDate: today.toISOString().split("T")[0],
-    dueDate: due.toISOString().split("T")[0],
-    status: "draft",
-    businessName: "",
-    businessEmail: "",
-    businessPhone: "",
-    businessAddress: "",
-    businessTaxId: "",
-    businessLogo: null,
-    clientName: "",
-    clientEmail: "",
-    clientPhone: "",
-    clientAddress: "",
-    items: [
-      {
-        id: crypto.randomUUID(),
-        description: "",
-        quantity: 1,
-        rate: 0,
-        tax: 0,
-      },
-    ],
-    taxType: "none",
-    taxRate: 0,
-    taxInclusive: false,
-    notes: "",
-    paymentTerms: "Net 30",
-    currency: "USD",
-    discount: 0,
-  };
+export const PAYMENT_TERMS = ["Due on Receipt", "Net 7", "Net 14", "Net 30", "Net 60"] as const;
+
+export const PAYMENT_METHODS = [
+  "Bank transfer",
+  "Card",
+  "Cash",
+  "PayPal",
+  "Cheque",
+  "Other",
+] as const;
+
+// ---------- dates (always local time, never UTC) ----------
+
+export function toISODateLocal(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
+export function addDays(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  return toISODateLocal(new Date(y, m - 1, d + days));
+}
+
+/** Days implied by a payment-terms string ("Net 30" → 30, "Due on Receipt" → 0). */
+export function termsToDays(terms: string): number | null {
+  if (terms === "Due on Receipt") return 0;
+  const match = /^Net (\d+)$/.exec(terms);
+  return match ? Number(match[1]) : null;
+}
+
+export function formatDate(isoDate: string, currency: string): string {
+  if (!isoDate) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  return new Date(y, m - 1, d).toLocaleDateString(currency === "USD" ? "en-US" : "en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+// ---------- ids ----------
+
+export function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      // randomUUID throws outside secure contexts (plain http) — fall through
+    }
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function blankItem(): LineItem {
+  return { id: newId(), description: "", quantity: 1, rate: 0 };
+}
+
+// ---------- maths ----------
+
 export function calculateLineTotal(item: LineItem): number {
-  return item.quantity * item.rate;
+  return (Number(item.quantity) || 0) * (Number(item.rate) || 0);
 }
 
 export function calculateSubtotal(items: LineItem[]): number {
   return items.reduce((sum, item) => sum + calculateLineTotal(item), 0);
-}
-
-export function calculateTaxAmount(
-  subtotal: number,
-  discount: number,
-  taxRate: number,
-  taxInclusive: boolean
-): number {
-  const discountedSubtotal = subtotal - subtotal * (discount / 100);
-  if (taxInclusive) {
-    return discountedSubtotal - discountedSubtotal / (1 + taxRate / 100);
-  }
-  return discountedSubtotal * (taxRate / 100);
 }
 
 export function calculateTotal(invoice: InvoiceData): {
@@ -129,25 +145,59 @@ export function calculateTotal(invoice: InvoiceData): {
   total: number;
 } {
   const subtotal = calculateSubtotal(invoice.items);
-  const discountAmount = subtotal * (invoice.discount / 100);
+  const discountPct = clamp(invoice.discount, 0, 100);
+  const taxPct = invoice.taxType === "none" ? 0 : clamp(invoice.taxRate, 0, 100);
+  const discountAmount = subtotal * (discountPct / 100);
   const afterDiscount = subtotal - discountAmount;
   const taxAmount = invoice.taxInclusive
-    ? afterDiscount - afterDiscount / (1 + invoice.taxRate / 100)
-    : afterDiscount * (invoice.taxRate / 100);
-  const total = invoice.taxInclusive
-    ? afterDiscount
-    : afterDiscount + taxAmount;
-
+    ? afterDiscount - afterDiscount / (1 + taxPct / 100)
+    : afterDiscount * (taxPct / 100);
+  const total = invoice.taxInclusive ? afterDiscount : afterDiscount + taxAmount;
   return { subtotal, discountAmount, taxAmount, total };
 }
 
-export function formatCurrency(
-  amount: number,
-  currencyCode: string
-): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currencyCode,
-    minimumFractionDigits: 2,
-  }).format(amount);
+export function effectiveTaxRate(invoice: InvoiceData): number {
+  return invoice.taxType === "none" ? 0 : clamp(invoice.taxRate, 0, 100);
+}
+
+export function taxLabel(invoice: InvoiceData): string {
+  return TAX_PRESETS[invoice.taxType]?.short ?? "Tax";
+}
+
+export function clamp(value: number, min: number, max: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, n));
+}
+
+// ---------- formatting ----------
+
+export function formatCurrency(amount: number, currencyCode: string): string {
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: currencyCode }).format(
+      Number.isFinite(amount) ? amount : 0
+    );
+  } catch {
+    return `${currencyCode} ${(Number.isFinite(amount) ? amount : 0).toFixed(2)}`;
+  }
+}
+
+/**
+ * The built-in PDF fonts (Helvetica) only cover Latin-1 + a few symbols such as €.
+ * Fall back to the ISO code ("INR 1,000.00") when the symbol can't be drawn.
+ */
+export function formatCurrencyForPdf(amount: number, currencyCode: string): string {
+  const withSymbol = formatCurrency(amount, currencyCode);
+  if (!/[^\u0000-ÿ€]/.test(withSymbol)) return withSymbol;
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currencyCode,
+      currencyDisplay: "code",
+    })
+      .format(Number.isFinite(amount) ? amount : 0)
+      .replace(/ /g, " ");
+  } catch {
+    return `${currencyCode} ${amount.toFixed(2)}`;
+  }
 }
